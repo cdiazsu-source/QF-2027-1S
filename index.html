@@ -130,6 +130,30 @@
   .err { color: var(--now); font-size: 0.85rem; min-height: 1.2em; }
   .check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; margin-bottom: 10px; }
 
+  /* Contador de horas */
+  .counter { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-top: 16px; padding: 14px 16px; }
+  .counter-head { display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+  .counter h2 { margin: 0; font-size: 1.15rem; }
+  .counter-head p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+  .counter-opts { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 0.85rem; color: var(--muted); }
+  .counter-opts input[type=date] { margin-left: 4px; padding: 4px 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .counter-opts .inline { display: flex; gap: 6px; align-items: center; }
+  .tbl-wrap { overflow-x: auto; }
+  .counter table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+  .counter th { text-align: right; font-weight: 600; color: var(--muted); font-size: 0.78rem; padding: 6px 8px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+  .counter td { text-align: right; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .counter th:first-child, .counter td:first-child { text-align: left; white-space: normal; }
+  .counter td:first-child { cursor: pointer; }
+  .counter td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: 0; }
+  .counter tfoot td { font-weight: 700; border-bottom: 0; border-top: 1px solid var(--line-strong); }
+  .counter .prog-col { width: 24%; min-width: 120px; }
+  .prog { display: flex; gap: 8px; align-items: center; }
+  .prog .track { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .prog .fill { height: 100%; border-radius: 99px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .prog span { width: 40px; text-align: right; font-size: 0.8rem; color: var(--muted); }
+  .counter tr.off td { opacity: 0.45; }
+  @media (max-width: 760px) { .counter .hide-m { display: none; } }
+
   footer { margin-top: 22px; color: var(--muted); font-size: 0.8rem; }
 
   @media (max-width: 760px) {
@@ -189,6 +213,28 @@
   </section>
 
   <section class="list" id="list" aria-label="Lista por día"></section>
+
+  <section class="counter" id="counter" aria-labelledby="cTitle">
+    <div class="counter-head">
+      <div>
+        <h2 id="cTitle">Contador de horas</h2>
+        <p id="cStatus"></p>
+      </div>
+      <div class="counter-opts">
+        <label>Inicio <input type="date" id="cStart"></label>
+        <label>Fin <input type="date" id="cEnd"></label>
+        <label class="inline"><input type="checkbox" id="cHol"> Descontar festivos</label>
+      </div>
+    </div>
+    <div class="warn" id="cWarn" hidden></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Materia</th><th>h/sem</th><th>Sesiones</th><th>Total semestre</th><th>Cursadas</th><th>Faltan</th><th class="prog-col">Avance</th></tr></thead>
+        <tbody id="cBody"></tbody>
+        <tfoot id="cFoot"></tfoot>
+      </table>
+    </div>
+  </section>
 
   <footer>
     Datos tomados del SIA (semestre 2026-2S, grupo 1 de cada asignatura); se asume que se repiten en 2027-1S. Verifica en el SIA cuando se publique la oferta.
@@ -264,6 +310,7 @@
       <label class="check"><input type="checkbox" id="iPersonal" checked> Incluir mis bloques personales</label>
       <label class="check"><input type="checkbox" id="iHidden"> Incluir asignaturas ocultas por el filtro</label>
       <label class="check"><input type="checkbox" id="iAlarm" checked> Recordatorio 15 minutos antes</label>
+      <label class="check"><input type="checkbox" id="iHol" checked> Quitar las clases que caen en festivo (Colombia)</label>
       <div class="err" id="iErr"></div>
       <p style="font-size:.82rem;color:var(--muted);margin:6px 0 0">
         En Google Calendar: <i>Configuración → Importar y exportar → Importar</i>, elige el archivo y un calendario (mejor uno nuevo, p. ej. “U 2027-1S”, para poder borrarlo entero si cambian las fechas).
@@ -328,12 +375,21 @@
         { day: 2, start: "16:00", end: "18:00", room: "Salón 307", roomCode: "564-307", building: B564 },
         { day: 4, start: "16:00", end: "18:00", room: "Salón 307", roomCode: "564-307", building: B564 }
       ]
+    },
+    {
+      // Actividad sin código ni créditos en el SIA: no suma créditos, sí suma horas.
+      id: "UIFCE", name: "UIFCE", short: "UIFCE", color: "#6a4c93",
+      credits: null, type: "Actividad", kind: "Actividad", group: "",
+      profs: [],
+      sessions: [
+        { day: 6, start: "07:00", end: "13:00", room: "", roomCode: "", building: "" }
+      ]
     }
   ];
 
   // ---------- Estado (localStorage) ----------
   const KEY = "qf-2027-1s:v1";
-  const defaults = { hidden: [], notes: {}, personal: [], view: null, icsStart: PROVISIONAL_START, icsEnd: PROVISIONAL_END };
+  const defaults = { hidden: [], notes: {}, personal: [], view: null, icsStart: PROVISIONAL_START, icsEnd: PROVISIONAL_END, skipHolidays: true };
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || "{}")); }
   catch (e) { state = Object.assign({}, defaults); }
@@ -351,13 +407,51 @@
     return m + " min";
   };
   const uid = () => Math.random().toString(36).slice(2, 10);
+  const codeOf = (c) => (/^\d+$/.test(c.id) ? c.id : null);
+  const roomLabel = (s) => (s.room ? s.room + (s.roomCode ? " (" + s.roomCode + ")" : "") : "");
+  const fmtH = (h) => (Math.round(h * 10) / 10).toString().replace(".", ",");
+
+  // Festivos de Colombia (Ley Emiliani), calculados para cualquier año
+  const holidayCache = {};
+  function holidays(year) {
+    if (holidayCache[year]) return holidayCache[year];
+    const set = new Set();
+    const key = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    const add = (d) => set.add(key(d));
+    const nextMonday = (d) => { const x = new Date(d); x.setDate(x.getDate() + ((8 - x.getDay()) % 7)); return x; };
+    [[0, 1], [4, 1], [6, 20], [7, 7], [11, 8], [11, 25]].forEach(([m, d]) => add(new Date(year, m, d)));
+    [[0, 6], [2, 19], [5, 29], [7, 15], [9, 12], [10, 1], [10, 11]].forEach(([m, d]) => add(nextMonday(new Date(year, m, d))));
+    // Pascua (algoritmo anónimo gregoriano)
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31) - 1, day = ((h + l - 7 * m + 114) % 31) + 1;
+    const easter = new Date(year, month, day);
+    const off = (n) => { const x = new Date(easter); x.setDate(x.getDate() + n); return x; };
+    [-3, -2, 43, 64, 71].forEach((n) => add(off(n))); // Jueves y Viernes Santo, Ascensión, Corpus Christi, Sagrado Corazón (lunes)
+    holidayCache[year] = { has: (dt) => set.has(key(dt)) };
+    return holidayCache[year];
+  }
+  const isHoliday = (dt) => holidays(dt.getFullYear()).has(dt);
+
+  // Fechas (en hora local) de cada sesión dentro del periodo del semestre
+  function sessionDates(day, startStr, endStr, skipHol) {
+    const out = [], start = parseDate(startStr), end = parseDate(endStr);
+    const d = new Date(start);
+    d.setDate(d.getDate() + ((day - d.getDay() + 7) % 7));
+    for (; d <= end; d.setDate(d.getDate() + 7)) {
+      if (skipHol && isHoliday(d)) continue;
+      out.push(new Date(d));
+    }
+    return out;
+  }
 
   // Todos los eventos (clases + personales) en una sola lista
   function allEvents(includeHidden) {
     const out = [];
     COURSES.forEach((c) => {
       if (!includeHidden && state.hidden.includes(c.id)) return;
-      c.sessions.forEach((s, i) => out.push({ key: c.id + ":" + i, kind: "course", course: c, title: c.name, short: c.short, color: c.color, day: s.day, start: s.start, end: s.end, place: s.room + " (" + s.roomCode + ")", session: s }));
+      c.sessions.forEach((s, i) => out.push({ key: c.id + ":" + i, kind: "course", course: c, title: c.name, short: c.short, color: c.color, day: s.day, start: s.start, end: s.end, place: roomLabel(s), session: s }));
     });
     state.personal.forEach((p) => {
       if (!includeHidden && state.hidden.includes("personal")) return;
@@ -411,10 +505,10 @@
   // ---------- Resumen ----------
   function renderStats() {
     const vis = COURSES.filter((c) => !state.hidden.includes(c.id));
-    $("#stCred").textContent = vis.reduce((a, c) => a + c.credits, 0);
+    $("#stCred").textContent = vis.reduce((a, c) => a + (c.credits || 0), 0);
     const h = vis.reduce((a, c) => a + c.sessions.reduce((b, s) => b + durH(s), 0), 0);
     $("#stHours").textContent = h % 1 ? h.toFixed(1).replace(".", ",") : h;
-    $("#stCourses").textContent = vis.length;
+    $("#stCourses").textContent = vis.filter((c) => c.credits).length;
   }
 
   // ---------- Leyenda / filtro ----------
@@ -423,7 +517,7 @@
     const items = COURSES.map((c) => {
       const h = c.sessions.reduce((a, s) => a + durH(s), 0);
       const when = c.sessions.map((s) => DAYS_SHORT[s.day] + " " + s.start + "–" + s.end).join(" · ");
-      return { id: c.id, color: c.color, name: c.name, meta: c.id + " · " + c.credits + " créditos · " + h + " h/sem<br>" + when };
+      return { id: c.id, color: c.color, name: c.name, meta: (c.credits ? c.id + " · " + c.credits + " créditos" : c.kind + " · sin créditos") + " · " + h + " h/sem<br>" + when };
     });
     if (state.personal.length) {
       items.push({ id: "personal", color: "#6b7280", name: "Bloques personales", meta: state.personal.length + (state.personal.length === 1 ? " bloque" : " bloques") + " · guardados en este navegador", personal: true });
@@ -541,9 +635,67 @@
   $("#vList").addEventListener("click", () => { state.view = "list"; save(); applyView(); });
   mq.addEventListener("change", applyView);
 
+  // ---------- Contador de horas ----------
+  function courseCount(c) {
+    const now = new Date();
+    let total = 0, done = 0, sessions = 0, holidaysLost = 0;
+    const okDates = state.icsStart && state.icsEnd && state.icsEnd >= state.icsStart;
+    if (okDates) c.sessions.forEach((s) => {
+      const h = durH(s);
+      sessionDates(s.day, state.icsStart, state.icsEnd, false).forEach((d) => {
+        if (isHoliday(d)) { holidaysLost += h; if (state.skipHolidays) return; }
+        sessions++; total += h;
+        const st = new Date(d), en = new Date(d);
+        st.setHours(...s.start.split(":").map(Number), 0, 0);
+        en.setHours(...s.end.split(":").map(Number), 0, 0);
+        if (now >= en) done += h;
+        else if (now > st) done += (now - st) / 3600000; // clase en curso
+      });
+    });
+    return { total, done, sessions, holidaysLost, weekly: c.sessions.reduce((a, s) => a + durH(s), 0) };
+  }
+
+  function renderCounter() {
+    const okDates = state.icsStart && state.icsEnd && state.icsEnd >= state.icsStart;
+    $("#cStart").value = state.icsStart; $("#cEnd").value = state.icsEnd; $("#cHol").checked = state.skipHolidays;
+    const prov = state.icsStart === PROVISIONAL_START && state.icsEnd === PROVISIONAL_END;
+    const w = $("#cWarn");
+    w.hidden = !prov && okDates;
+    w.innerHTML = !okDates ? "<b>Revisa las fechas:</b> el fin debe ser igual o posterior al inicio."
+      : "<b>Fechas provisionales.</b> El calendario 2027-1S no está confirmado; ajusta inicio y fin cuando se publique. Se usan también para exportar al calendario.";
+    if (!okDates) { $("#cBody").innerHTML = ""; $("#cFoot").innerHTML = ""; $("#cStatus").textContent = ""; return; }
+
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const start = parseDate(state.icsStart), end = parseDate(state.icsEnd);
+    const week = Math.floor((today - start) / (7 * 86400000)) + 1, weeks = Math.floor((end - start) / (7 * 86400000)) + 1;
+    $("#cStatus").textContent = today < start
+      ? "El semestre empieza en " + Math.round((start - today) / 86400000) + " días (" + start.toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" }) + ")."
+      : today > end ? "Semestre terminado." : "Semana " + week + " de " + weeks + ".";
+
+    let T = { weekly: 0, sessions: 0, total: 0, done: 0 };
+    const rows = COURSES.map((c) => {
+      const k = courseCount(c), off = state.hidden.includes(c.id);
+      if (!off) { T.weekly += k.weekly; T.sessions += k.sessions; T.total += k.total; T.done += k.done; }
+      const pct = k.total ? Math.min(100, (k.done / k.total) * 100) : 0;
+      const holNote = k.holidaysLost ? (state.skipHolidays ? fmtH(k.holidaysLost) + " h en festivos descontadas" : fmtH(k.holidaysLost) + " h caen en festivo") : "";
+      return '<tr class="' + (off ? "off" : "") + '"><td data-open="' + c.id + '" title="' + esc(holNote) + '"><span class="sw" style="background:' + c.color + '"></span>' + esc(c.name) +
+        (holNote ? '<br><small style="color:var(--muted)">' + holNote + "</small>" : "") + "</td>" +
+        "<td>" + fmtH(k.weekly) + "</td><td>" + k.sessions + "</td><td>" + fmtH(k.total) + " h</td><td>" + fmtH(k.done) + " h</td><td>" + fmtH(k.total - k.done) + " h</td>" +
+        '<td><div class="prog"><div class="track"><div class="fill" style="width:' + pct + "%;background:" + c.color + '"></div></div><span>' + Math.round(pct) + "%</span></div></td></tr>";
+    });
+    $("#cBody").innerHTML = rows.join("");
+    const tp = T.total ? Math.min(100, (T.done / T.total) * 100) : 0;
+    $("#cFoot").innerHTML = "<tr><td>Total (materias visibles)</td><td>" + fmtH(T.weekly) + "</td><td>" + T.sessions + "</td><td>" + fmtH(T.total) + " h</td><td>" + fmtH(T.done) + " h</td><td>" + fmtH(T.total - T.done) + " h</td>" +
+      '<td><div class="prog"><div class="track"><div class="fill" style="width:' + tp + '%;background:var(--accent)"></div></div><span>' + Math.round(tp) + "%</span></div></td></tr>";
+    $("#cBody").querySelectorAll("[data-open]").forEach((td) => td.addEventListener("click", () => openCourse(COURSES.find((c) => c.id === td.dataset.open))));
+  }
+  $("#cStart").addEventListener("change", (e) => { state.icsStart = e.target.value; save(); renderCounter(); });
+  $("#cEnd").addEventListener("change", (e) => { state.icsEnd = e.target.value; save(); renderCounter(); });
+  $("#cHol").addEventListener("change", (e) => { state.skipHolidays = e.target.checked; save(); renderCounter(); });
+
   function renderAll() {
     const n = renderNow();
-    renderStats(); renderLegend(); renderGrid(n); renderList(n); applyView();
+    renderStats(); renderLegend(); renderGrid(n); renderList(n); renderCounter(); applyView();
   }
 
   // ---------- Diálogos ----------
@@ -563,18 +715,21 @@
     if (!c) return;
     $("#dSw").style.background = c.color;
     $("#dTitle").textContent = c.name;
-    $("#dSub").textContent = "Código " + c.id + " · " + c.kind + " · " + c.group;
+    $("#dSub").textContent = [codeOf(c) ? "Código " + c.id : "", c.kind, c.group].filter(Boolean).join(" · ");
     const hrs = c.sessions.reduce((a, s) => a + durH(s), 0);
     const sess = c.sessions.map((s, i) =>
-      "<li" + (i === highlightIdx ? ' style="font-weight:600"' : "") + ">" + DAYS[s.day] + " " + s.start + "–" + s.end + " · " + esc(s.room) + " (" + esc(s.roomCode) + ")<br><small style=\"color:var(--muted)\">" + esc(s.building) + "</small></li>").join("");
+      "<li" + (i === highlightIdx ? ' style="font-weight:600"' : "") + ">" + DAYS[s.day] + " " + s.start + "–" + s.end + " · " + esc(roomLabel(s) || "lugar por definir") +
+      (s.building ? "<br><small style=\"color:var(--muted)\">" + esc(s.building) + "</small>" : "") + "</li>").join("");
+    const cnt = courseCount(c);
     $("#dInfo").innerHTML =
-      "<dt>Código</dt><dd>" + c.id + "</dd>" +
-      "<dt>Créditos</dt><dd>" + c.credits + "</dd>" +
+      (codeOf(c) ? "<dt>Código</dt><dd>" + c.id + "</dd>" : "") +
+      "<dt>Créditos</dt><dd>" + (c.credits || "—") + "</dd>" +
       "<dt>Tipología</dt><dd>" + esc(c.type) + "</dd>" +
-      "<dt>Modalidad</dt><dd>" + esc(c.kind) + " · " + esc(c.group) + "</dd>" +
-      "<dt>Profesores</dt><dd><ul>" + c.profs.map((p) => "<li>" + esc(p) + "</li>").join("") + "</ul></dd>" +
+      "<dt>Modalidad</dt><dd>" + esc([c.kind, c.group].filter(Boolean).join(" · ")) + "</dd>" +
+      (c.profs.length ? "<dt>Profesores</dt><dd><ul>" + c.profs.map((p) => "<li>" + esc(p) + "</li>").join("") + "</ul></dd>" : "") +
       "<dt>Sesiones</dt><dd><ul>" + sess + "</ul></dd>" +
-      "<dt>Horas/semana</dt><dd>" + hrs + " h</dd>";
+      "<dt>Horas/semana</dt><dd>" + hrs + " h</dd>" +
+      "<dt>Horas semestre</dt><dd>" + fmtH(cnt.done) + " de " + fmtH(cnt.total) + " h cursadas · faltan " + fmtH(cnt.total - cnt.done) + " h</dd>";
     notesFor = c.id;
     $("#dNotes").value = state.notes[c.id] || "";
     $("#dNotes").closest("label").hidden = false;
@@ -637,6 +792,7 @@
   $("#bIcs").addEventListener("click", () => {
     $("#iStart").value = state.icsStart; $("#iEnd").value = state.icsEnd; $("#iErr").textContent = "";
     $("#iPersonal").disabled = !state.personal.length;
+    $("#iHol").checked = state.skipHolidays;
     syncIcsWarn();
     $("#dIcs").showModal();
   });
@@ -669,6 +825,12 @@
     const untilStr = ymd(end) + "T235959";
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
     const alarm = $("#iAlarm").checked;
+    state.skipHolidays = $("#iHol").checked; save(); renderAll();
+    const exdates = (x) => {
+      if (!state.skipHolidays) return "";
+      const all = sessionDates(x.day, sv, ev, false).filter(isHoliday);
+      return all.length ? "EXDATE;TZID=America/Bogota:" + all.map((d) => ymd(d) + "T" + x.start.replace(":", "") + "00").join(",") : "";
+    };
     let evs = allEvents($("#iHidden").checked);
     if (!$("#iPersonal").checked) evs = evs.filter((x) => x.kind !== "personal");
     else if (!$("#iHidden").checked && state.hidden.includes("personal")) { /* ya filtrados */ }
@@ -686,7 +848,7 @@
       if (first > end) return;
       const d = ymd(first);
       const desc = x.course
-        ? [x.course.name + " (" + x.course.id + ")", x.course.kind + " · " + x.course.group + " · " + x.course.credits + " créditos", "Profesores: " + x.course.profs.join(", "), x.session.building, state.notes[x.course.id] ? "Notas: " + state.notes[x.course.id] : ""].filter(Boolean).join("\n")
+        ? [x.course.name + (codeOf(x.course) ? " (" + x.course.id + ")" : ""), [x.course.kind, x.course.group, x.course.credits ? x.course.credits + " créditos" : ""].filter(Boolean).join(" · "), x.course.profs.length ? "Profesores: " + x.course.profs.join(", ") : "", x.session.building, state.notes[x.course.id] ? "Notas: " + state.notes[x.course.id] : ""].filter(Boolean).join("\n")
         : ["Bloque personal", x.personal.note || ""].filter(Boolean).join("\n");
       L.push("BEGIN:VEVENT",
         "UID:" + SEMESTER + "-" + x.key.replace(/[^a-z0-9]/gi, "") + "-" + d + "@qf-horario",
@@ -694,6 +856,7 @@
         "DTSTART;TZID=America/Bogota:" + d + "T" + x.start.replace(":", "") + "00",
         "DTEND;TZID=America/Bogota:" + d + "T" + x.end.replace(":", "") + "00",
         "RRULE:FREQ=WEEKLY;BYDAY=" + BYDAY[x.day] + ";UNTIL=" + untilStr,
+        exdates(x),
         "SUMMARY:" + icsText(x.title),
         x.place ? "LOCATION:" + icsText(x.place + (x.session ? " – " + x.session.building : "") + ", Universidad Nacional de Colombia, Bogotá") : "",
         "DESCRIPTION:" + icsText(desc),
