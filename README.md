@@ -8,7 +8,7 @@ Horario semanal interactivo en una sola página (`index.html`, sin dependencias)
 - Exportación a `.ics` (Google Calendar, Outlook, celular) con fechas del semestre configurables.
 - Botón de imprimir (horizontal).
 - Contador de horas por materia: horas del semestre, cursadas, faltantes y % de avance, descontando festivos de Colombia (opcional).
-- UIFCE: viernes 07:00–09:00 y 13:00–19:00, sábados 07:00–13:00 (actividad sin créditos; suma horas, no créditos).
+- UIFCE: viernes 08:00–09:00 y 13:00–19:00, sábados 07:00–13:00 (actividad sin créditos; suma horas, no créditos).
 
 **Fechas 2027-1S provisionales:** 2027-02-15 a 2027-06-12. Cámbialas en el diálogo de exportación,
 o de forma permanente en `index.html` (`PROVISIONAL_START` / `PROVISIONAL_END`) cuando se publique el calendario académico.
