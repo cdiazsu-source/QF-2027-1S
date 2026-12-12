@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horario 2027-1S · Química Farmacéutica UNAL</title>
+<meta name="description" content="Horario semanal interactivo del semestre 2027-1S, Química Farmacéutica, Universidad Nacional de Colombia.">
+<style>
+  :root {
+    --bg: #f6f5f1;
+    --panel: #ffffff;
+    --ink: #1f2328;
+    --muted: #5f6670;
+    --line: #e2e0d8;
+    --line-strong: #cfccc1;
+    --accent: #1f5f8b;
+    --now: #d0362b;
+    --today: #fff7e0;
+    --radius: 10px;
+    --hour: 60px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a; --panel: #1d2024; --ink: #e8e6e1; --muted: #a2a7ae;
+      --line: #2c3036; --line-strong: #3a3f46; --accent: #7db7e0; --today: #2a2618;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.45; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+  header.top h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
+  header.top p { margin: 2px 0 0; color: var(--muted); }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 14px; min-width: 110px; }
+  .stat b { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 0.82rem; }
+
+  .nowbar { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--now); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px; display: flex; gap: 6px 22px; flex-wrap: wrap; align-items: baseline; }
+  .nowbar .lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-right: 6px; }
+  .nowbar a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); cursor: pointer; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .btn { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { .btn.primary { color: #10161c; } }
+  .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: var(--panel); padding: 7px 12px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { .seg button[aria-pressed="true"] { color: #10161c; } }
+  .spacer { flex: 1; }
+
+  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-bottom: 16px; }
+  .chip { display: flex; gap: 10px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 12px; }
+  .chip input { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+  .chip .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; margin-top: 5px; }
+  .chip .txt { flex: 1; min-width: 0; }
+  .chip .name { font-weight: 600; cursor: pointer; }
+  .chip .name:hover { text-decoration: underline; }
+  .chip .meta { color: var(--muted); font-size: 0.82rem; }
+  .chip.off { opacity: 0.5; }
+
+  /* Week grid */
+  .grid { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .grid-head, .grid-body { display: grid; grid-template-columns: 56px repeat(6, 1fr); }
+  .grid-head > div { padding: 8px 6px; text-align: center; font-weight: 600; border-bottom: 1px solid var(--line-strong); font-size: 0.92rem; }
+  .grid-head > div.today { background: var(--today); }
+  .grid-head .sub { display: block; font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+  .hours { position: relative; }
+  .hours div { height: var(--hour); font-size: 0.75rem; color: var(--muted); text-align: right; padding-right: 8px; transform: translateY(-0.6em); font-variant-numeric: tabular-nums; }
+  .hours div:first-child { transform: none; }
+  .day { position: relative; border-left: 1px solid var(--line); height: calc(var(--hour) * 11);
+         background-image: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--hour)); }
+  .day.today { background-color: var(--today); }
+  .ev { position: absolute; left: 3px; right: 3px; border-radius: 7px; padding: 5px 7px; overflow: hidden; cursor: pointer;
+        color: #fff; font-size: 0.8rem; line-height: 1.25; border: 0; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .ev:hover, .ev:focus-visible { filter: brightness(1.08); outline: 2px solid var(--ink); outline-offset: 1px; z-index: 3; }
+  .ev .t { font-weight: 700; display: block; }
+  .ev .r { opacity: 0.92; display: block; }
+  .ev .h { opacity: 0.85; font-variant-numeric: tabular-nums; display: block; }
+  .ev.personal { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.14) 0 6px, transparent 6px 12px); }
+  .ev.live { outline: 3px solid var(--now); outline-offset: 1px; }
+  .ev.next { outline: 2px dashed var(--now); outline-offset: 1px; }
+  .nowline { position: absolute; left: 0; right: 0; height: 2px; background: var(--now); z-index: 4; pointer-events: none; }
+  .nowline::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--now); }
+
+  /* List view */
+  .list { display: none; }
+  .list .dayblock { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+  .list .dayblock.today { border-color: var(--now); }
+  .list h3 { margin: 0; padding: 9px 14px; font-size: 1rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .list h3 small { color: var(--muted); font-weight: 400; }
+  .list .item { display: flex; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; align-items: stretch; background: none; border-left: 0; border-right: 0; border-top: 0; width: 100%; text-align: left; }
+  .list .item:last-child { border-bottom: 0; }
+  .list .item:hover { background: var(--bg); }
+  .list .bar { width: 5px; border-radius: 3px; flex: none; }
+  .list .time { width: 92px; flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .list .info small { display: block; color: var(--muted); }
+  .list .empty { padding: 10px 14px; color: var(--muted); }
+  .badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--now); color: #fff; margin-left: 6px; vertical-align: 1px; }
+  .badge.next { background: transparent; color: var(--now); border: 1px solid var(--now); }
+
+  body.view-list .grid { display: none; }
+  body.view-list .list { display: block; }
+
+  /* Dialogs */
+  dialog { border: 1px solid var(--line-strong); border-radius: 14px; padding: 0; width: min(560px, calc(100vw - 24px)); background: var(--panel); color: var(--ink); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(20, 22, 26, .45); }
+  .dlg-head { padding: 14px 18px 10px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: flex-start; }
+  .dlg-head .sw { width: 14px; height: 40px; border-radius: 4px; flex: none; }
+  .dlg-head h2 { margin: 0; font-size: 1.2rem; }
+  .dlg-head p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+  .dlg-head .x { margin-left: auto; background: none; border: 0; font-size: 1.4rem; cursor: pointer; line-height: 1; color: var(--muted); }
+  .dlg-body { padding: 14px 18px; }
+  .dlg-body dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; margin: 0 0 12px; }
+  .dlg-body dt { color: var(--muted); font-size: 0.85rem; }
+  .dlg-body dd { margin: 0; }
+  .dlg-body ul { margin: 0; padding-left: 18px; }
+  .dlg-foot { padding: 12px 18px 16px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--line); }
+  label.f { display: block; margin-bottom: 10px; font-size: 0.85rem; color: var(--muted); }
+  label.f input, label.f select, label.f textarea { display: block; width: 100%; margin-top: 3px; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--bg); color: var(--ink); }
+  label.f textarea { min-height: 80px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .warn { background: #fff3cd; color: #6b4e00; border: 1px solid #f0d58a; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; margin-bottom: 12px; }
+  @media (prefers-color-scheme: dark) { .warn { background: #3a2f10; color: #f3d98a; border-color: #6b5520; } }
+  .err { color: var(--now); font-size: 0.85rem; min-height: 1.2em; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; margin-bottom: 10px; }
+
+  footer { margin-top: 22px; color: var(--muted); font-size: 0.8rem; }
+
+  @media (max-width: 760px) {
+    .row { grid-template-columns: 1fr 1fr; }
+    header.top h1 { font-size: 1.3rem; }
+  }
+
+  @media print {
+    @page { size: landscape; margin: 10mm; }
+    :root { --bg: #fff; --panel: #fff; --ink: #000; --muted: #444; --line: #ccc; --line-strong: #999; --today: #fff; --hour: 44px; }
+    body { font-size: 11px; }
+    .toolbar, .nowbar, .legend input, footer .noprint, dialog { display: none !important; }
+    body.view-list .grid { display: block; }
+    body.view-list .list { display: none; }
+    .grid, .chip { break-inside: avoid; }
+    .ev { -webkit-print-color-adjust: exact; print-color-adjust: exact; outline: none !important; }
+    .chip .sw { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .day.today, .grid-head > div.today { background: none; }
+    .nowline { display: none; }
+    .legend { grid-template-columns: repeat(4, 1fr); }
+    .chip.off { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Horario 2027-1S</h1>
+      <p>Química Farmacéutica · Universidad Nacional de Colombia, sede Bogotá</p>
+    </div>
+    <div class="stats" aria-label="Resumen">
+      <div class="stat"><b id="stCred">0</b><span>créditos</span></div>
+      <div class="stat"><b id="stHours">0</b><span>horas de clase / semana</span></div>
+      <div class="stat"><b id="stCourses">0</b><span>asignaturas</span></div>
+    </div>
+  </header>
+
+  <div class="nowbar" id="nowbar" aria-live="polite"></div>
+
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Vista">
+      <button type="button" id="vWeek" aria-pressed="true">Semana</button>
+      <button type="button" id="vList" aria-pressed="false">Lista por día</button>
+    </div>
+    <span class="spacer"></span>
+    <button type="button" class="btn" id="bAdd">+ Bloque personal</button>
+    <button type="button" class="btn" id="bIcs">Exportar a calendario (.ics)</button>
+    <button type="button" class="btn" id="bPrint">Imprimir</button>
+  </div>
+
+  <section class="legend" id="legend" aria-label="Asignaturas (marca o desmarca para mostrar u ocultar)"></section>
+
+  <section class="grid" id="grid" aria-label="Cuadrícula semanal">
+    <div class="grid-head" id="gridHead"></div>
+    <div class="grid-body" id="gridBody"></div>
+  </section>
+
+  <section class="list" id="list" aria-label="Lista por día"></section>
+
+  <footer>
+    Datos tomados del SIA (semestre 2026-2S, grupo 1 de cada asignatura); se asume que se repiten en 2027-1S. Verifica en el SIA cuando se publique la oferta.
+    Edificio 564 = Gloria Amparo Galeano Garcés · Edificio 476 = Juan Herkrath Müller.
+    <span class="noprint"> Tus notas, bloques personales y filtros se guardan solo en este navegador.</span>
+  </footer>
+</div>
+
+<!-- Detalle -->
+<dialog id="dDetail" aria-labelledby="dTitle">
+  <div class="dlg-head">
+    <span class="sw" id="dSw"></span>
+    <div><h2 id="dTitle"></h2><p id="dSub"></p></div>
+    <button class="x" type="button" data-close aria-label="Cerrar">×</button>
+  </div>
+  <div class="dlg-body">
+    <dl id="dInfo"></dl>
+    <label class="f">Mis notas (se guardan en este navegador)
+      <textarea id="dNotes" placeholder="Ej.: parcial 1 la semana 6, llevar bata, lecturas…"></textarea>
+    </label>
+  </div>
+  <div class="dlg-foot" id="dFoot"></div>
+</dialog>
+
+<!-- Bloque personal -->
+<dialog id="dBlock" aria-labelledby="bTitle">
+  <form method="dialog" id="fBlock">
+    <div class="dlg-head">
+      <div><h2 id="bTitle">Bloque personal</h2><p>Estudio, trabajo, monitoría, almuerzo… Se guarda en este navegador.</p></div>
+      <button class="x" type="button" data-close aria-label="Cerrar">×</button>
+    </div>
+    <div class="dlg-body">
+      <label class="f">Título <input id="bName" required maxlength="60" placeholder="Ej.: Estudio Toxicología"></label>
+      <div class="row">
+        <label class="f">Día
+          <select id="bDay">
+            <option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option>
+            <option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option>
+          </select>
+        </label>
+        <label class="f">Inicio <input type="time" id="bStart" min="07:00" max="18:00" step="900" value="09:00" required></label>
+        <label class="f">Fin <input type="time" id="bEnd" min="07:00" max="18:00" step="900" value="11:00" required></label>
+      </div>
+      <div class="row">
+        <label class="f" style="grid-column: span 2">Lugar (opcional) <input id="bPlace" maxlength="60" placeholder="Ej.: Biblioteca Central"></label>
+        <label class="f">Color <input type="color" id="bColor" value="#6b7280"></label>
+      </div>
+      <label class="f">Nota (opcional) <textarea id="bNote" maxlength="500"></textarea></label>
+      <div class="err" id="bErr"></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="bDel" hidden>Eliminar</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Cancelar</button>
+      <button type="submit" class="btn primary" id="bSave">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Exportar ICS -->
+<dialog id="dIcs" aria-labelledby="iTitle">
+  <form method="dialog" id="fIcs">
+    <div class="dlg-head">
+      <div><h2 id="iTitle">Exportar a calendario</h2><p>Genera un archivo .ics para Google Calendar, Outlook o el calendario del celular.</p></div>
+      <button class="x" type="button" data-close aria-label="Cerrar">×</button>
+    </div>
+    <div class="dlg-body">
+      <div class="warn" id="iWarn"><b>Fechas provisionales.</b> El calendario académico 2027-1S aún no está confirmado. Ajusta inicio y fin de clases cuando la universidad lo publique.</div>
+      <div class="row" style="grid-template-columns: 1fr 1fr">
+        <label class="f">Primer día de clases <input type="date" id="iStart" required></label>
+        <label class="f">Último día de clases <input type="date" id="iEnd" required></label>
+      </div>
+      <label class="check"><input type="checkbox" id="iPersonal" checked> Incluir mis bloques personales</label>
+      <label class="check"><input type="checkbox" id="iHidden"> Incluir asignaturas ocultas por el filtro</label>
+      <label class="check"><input type="checkbox" id="iAlarm" checked> Recordatorio 15 minutos antes</label>
+      <div class="err" id="iErr"></div>
+      <p style="font-size:.82rem;color:var(--muted);margin:6px 0 0">
+        En Google Calendar: <i>Configuración → Importar y exportar → Importar</i>, elige el archivo y un calendario (mejor uno nuevo, p. ej. “U 2027-1S”, para poder borrarlo entero si cambian las fechas).
+      </p>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="iReset">Restablecer fechas provisionales</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>Cancelar</button>
+      <button type="submit" class="btn primary">Descargar .ics</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Datos ----------
+  const SEMESTER = "2027-1S";
+  // Fechas PROVISIONALES (no confirmadas). Cámbialas aquí o desde el diálogo de exportación.
+  const PROVISIONAL_START = "2027-02-15";
+  const PROVISIONAL_END = "2027-06-12";
+  const DAY_START = 7, DAY_END = 18;           // rango visible de la cuadrícula
+  const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  const DAYS_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+  const B564 = "Edif. 564 · Gloria Amparo Galeano Garcés";
+
+  const COURSES = [
+    {
+      id: "2015682", name: "Farmacología especial", short: "Farmacología esp.", color: "#2f6fb0",
+      credits: 3, type: "Disciplinar obligatoria", kind: "Clase magistral", group: "Grupo 1",
+      profs: ["Mario Francisco Guerrero Pabón", "Giovanny Garavito Cárdenas", "María Del Pilar Olaya Osorio"],
+      sessions: [
+        { day: 1, start: "11:00", end: "13:00", room: "Auditorio Juan Herkrath Müller", roomCode: "476-109", building: "Edif. 476 · Juan Herkrath Müller" },
+        { day: 5, start: "09:00", end: "11:00", room: "Salón 307", roomCode: "564-307", building: B564 }
+      ]
+    },
+    {
+      id: "2015693", name: "Toxicología", short: "Toxicología", color: "#b23a48",
+      credits: 3, type: "Disciplinar obligatoria", kind: "Clase teórica", group: "Grupo 1",
+      profs: ["María Constanza Lozano Álvarez", "María Del Pilar Olaya Osorio", "Jorge Ariel Martínez Ramírez"],
+      sessions: [
+        { day: 1, start: "07:00", end: "09:00", room: "Salón 307", roomCode: "564-307", building: B564 },
+        { day: 5, start: "11:00", end: "13:00", room: "Salón 307", roomCode: "564-307", building: B564 }
+      ]
+    },
+    {
+      id: "2015676", name: "Legislación farmacéutica", short: "Legislación farm.", color: "#2e8a5f",
+      credits: 2, type: "Disciplinar obligatoria", kind: "Clase magistral", group: "Grupo 1",
+      profs: ["Carolina Gómez Muñoz"],
+      sessions: [
+        { day: 1, start: "14:00", end: "16:00", room: "Salón 307", roomCode: "564-307", building: B564 },
+        { day: 4, start: "13:00", end: "14:00", room: "Salón 107", roomCode: "564-107", building: B564 }
+      ]
+    },
+    {
+      id: "2015674", name: "Gestión en servicios farmacéuticos", short: "Gestión serv. farm.", color: "#8a5a1f",
+      credits: 2, type: "Disciplinar obligatoria", kind: "Clase teórica", group: "Grupo 1",
+      profs: ["Claudia Marcela Vargas Peláez", "Gloria Soraya Camelo Barreto", "Máximo Augusto Rodríguez Marceles"],
+      sessions: [
+        { day: 2, start: "16:00", end: "18:00", room: "Salón 307", roomCode: "564-307", building: B564 },
+        { day: 4, start: "16:00", end: "18:00", room: "Salón 307", roomCode: "564-307", building: B564 }
+      ]
+    }
+  ];
+
+  // ---------- Estado (localStorage) ----------
+  const KEY = "qf-2027-1s:v1";
+  const defaults = { hidden: [], notes: {}, personal: [], view: null, icsStart: PROVISIONAL_START, icsEnd: PROVISIONAL_END };
+  let state;
+  try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || "{}")); }
+  catch (e) { state = Object.assign({}, defaults); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* almacenamiento no disponible */ } }
+
+  // ---------- Utilidades ----------
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+  const durH = (s) => (toMin(s.end) - toMin(s.start)) / 60;
+  const fmtDur = (min) => {
+    const h = Math.floor(min / 60), m = min % 60;
+    if (h && m) return h + " h " + m + " min";
+    if (h) return h + (h === 1 ? " hora" : " horas");
+    return m + " min";
+  };
+  const uid = () => Math.random().toString(36).slice(2, 10);
+
+  // Todos los eventos (clases + personales) en una sola lista
+  function allEvents(includeHidden) {
+    const out = [];
+    COURSES.forEach((c) => {
+      if (!includeHidden && state.hidden.includes(c.id)) return;
+      c.sessions.forEach((s, i) => out.push({ key: c.id + ":" + i, kind: "course", course: c, title: c.name, short: c.short, color: c.color, day: s.day, start: s.start, end: s.end, place: s.room + " (" + s.roomCode + ")", session: s }));
+    });
+    state.personal.forEach((p) => {
+      if (!includeHidden && state.hidden.includes("personal")) return;
+      out.push({ key: "p:" + p.id, kind: "personal", personal: p, title: p.name, short: p.name, color: p.color || "#6b7280", day: +p.day, start: p.start, end: p.end, place: p.place || "" });
+    });
+    return out.sort((a, b) => a.day - b.day || toMin(a.start) - toMin(b.start));
+  }
+
+  // ---------- Ahora / siguiente ----------
+  function nowInfo() {
+    const d = new Date();
+    const day = d.getDay(), min = d.getHours() * 60 + d.getMinutes();
+    const evs = allEvents(false);
+    const live = evs.filter((e) => e.day === day && toMin(e.start) <= min && min < toMin(e.end));
+    // siguiente: búsqueda circular sobre la semana
+    let next = null, bestDelta = Infinity;
+    const nowAbs = day * 1440 + min;
+    evs.forEach((e) => {
+      let abs = e.day * 1440 + toMin(e.start);
+      let delta = abs - nowAbs;
+      if (delta <= 0) delta += 7 * 1440;
+      if (live.includes(e)) return;
+      if (delta < bestDelta) { bestDelta = delta; next = e; }
+    });
+    return { day, min, live, next, delta: bestDelta };
+  }
+
+  function relWhen(delta, e, day) {
+    if (delta < 60 * 18 && e.day === day) return "en " + fmtDur(delta);
+    if ((e.day - day + 7) % 7 === 1) return "mañana " + e.start;
+    return DAYS[e.day].toLowerCase() + " " + e.start;
+  }
+
+  function renderNow() {
+    const n = nowInfo();
+    const bar = $("#nowbar");
+    let html = '<span><span class="lbl">Hoy</span>' + DAYS[n.day] + " " + String(Math.floor(n.min / 60)).padStart(2, "0") + ":" + String(n.min % 60).padStart(2, "0") + "</span>";
+    if (n.live.length) {
+      html += '<span><span class="lbl">Ahora</span>' + n.live.map((e) => '<a data-key="' + esc(e.key) + '">' + esc(e.title) + "</a> · " + esc(e.place) + " · termina " + e.end).join(" | ") + "</span>";
+    } else {
+      html += '<span><span class="lbl">Ahora</span>Sin clase</span>';
+    }
+    if (n.next) {
+      html += '<span><span class="lbl">Siguiente</span><a data-key="' + esc(n.next.key) + '">' + esc(n.next.title) + "</a> · " + relWhen(n.delta, n.next, n.day) + (n.next.place ? " · " + esc(n.next.place) : "") + "</span>";
+    }
+    bar.innerHTML = html;
+    bar.querySelectorAll("a[data-key]").forEach((a) => a.addEventListener("click", () => openByKey(a.dataset.key)));
+    return n;
+  }
+
+  // ---------- Resumen ----------
+  function renderStats() {
+    const vis = COURSES.filter((c) => !state.hidden.includes(c.id));
+    $("#stCred").textContent = vis.reduce((a, c) => a + c.credits, 0);
+    const h = vis.reduce((a, c) => a + c.sessions.reduce((b, s) => b + durH(s), 0), 0);
+    $("#stHours").textContent = h % 1 ? h.toFixed(1).replace(".", ",") : h;
+    $("#stCourses").textContent = vis.length;
+  }
+
+  // ---------- Leyenda / filtro ----------
+  function renderLegend() {
+    const L = $("#legend");
+    const items = COURSES.map((c) => {
+      const h = c.sessions.reduce((a, s) => a + durH(s), 0);
+      const when = c.sessions.map((s) => DAYS_SHORT[s.day] + " " + s.start + "–" + s.end).join(" · ");
+      return { id: c.id, color: c.color, name: c.name, meta: c.id + " · " + c.credits + " créditos · " + h + " h/sem<br>" + when };
+    });
+    if (state.personal.length) {
+      items.push({ id: "personal", color: "#6b7280", name: "Bloques personales", meta: state.personal.length + (state.personal.length === 1 ? " bloque" : " bloques") + " · guardados en este navegador", personal: true });
+    }
+    L.innerHTML = items.map((it) => {
+      const off = state.hidden.includes(it.id);
+      return '<div class="chip' + (off ? " off" : "") + '">' +
+        '<input type="checkbox" ' + (off ? "" : "checked") + ' data-id="' + it.id + '" aria-label="Mostrar ' + esc(it.name) + '">' +
+        '<span class="sw" style="background:' + it.color + (it.personal ? ';background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 3px,transparent 3px 6px)' : "") + '"></span>' +
+        '<div class="txt"><div class="name" data-open="' + it.id + '" role="button" tabindex="0">' + esc(it.name) + '</div><div class="meta">' + it.meta + "</div></div></div>";
+    }).join("");
+    L.querySelectorAll("input[data-id]").forEach((cb) => cb.addEventListener("change", () => {
+      const id = cb.dataset.id;
+      state.hidden = cb.checked ? state.hidden.filter((x) => x !== id) : state.hidden.concat(id);
+      save(); renderAll();
+    }));
+    L.querySelectorAll("[data-open]").forEach((el) => {
+      const go = () => { const id = el.dataset.open; if (id === "personal") openBlock(null); else openCourse(COURSES.find((c) => c.id === id)); };
+      el.addEventListener("click", go);
+      el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    });
+  }
+
+  // ---------- Cuadrícula ----------
+  function layoutLanes(evs) {
+    // asigna carriles para eventos que se solapan (bloques personales)
+    const sorted = evs.slice().sort((a, b) => toMin(a.start) - toMin(b.start) || toMin(b.end) - toMin(a.end));
+    let cluster = [], clusterEnd = -1, lanesEnd = [];
+    const flush = () => { const n = lanesEnd.length; cluster.forEach((e) => (e._lanes = n)); cluster = []; lanesEnd = []; };
+    sorted.forEach((e) => {
+      const s = toMin(e.start), en = toMin(e.end);
+      if (s >= clusterEnd) { flush(); clusterEnd = -1; }
+      let lane = lanesEnd.findIndex((x) => x <= s);
+      if (lane === -1) { lane = lanesEnd.length; lanesEnd.push(en); } else lanesEnd[lane] = en;
+      e._lane = lane; cluster.push(e); clusterEnd = Math.max(clusterEnd, en);
+    });
+    flush();
+    return sorted;
+  }
+
+  function renderGrid(n) {
+    const head = $("#gridHead"), body = $("#gridBody");
+    let h = "<div></div>";
+    for (let d = 1; d <= 6; d++) {
+      const cnt = allEvents(false).filter((e) => e.day === d).reduce((a, e) => a + durH(e), 0);
+      h += '<div class="' + (d === n.day ? "today" : "") + '">' + DAYS[d] + '<span class="sub">' + (cnt ? cnt + " h" : "libre") + (d === n.day ? " · hoy" : "") + "</span></div>";
+    }
+    head.innerHTML = h;
+
+    let b = '<div class="hours">';
+    for (let t = DAY_START; t < DAY_END; t++) b += "<div>" + String(t).padStart(2, "0") + ":00</div>";
+    b += "</div>";
+    const total = (DAY_END - DAY_START) * 60;
+    const evs = allEvents(false);
+    for (let d = 1; d <= 6; d++) {
+      b += '<div class="day' + (d === n.day ? " today" : "") + '" data-day="' + d + '">';
+      layoutLanes(evs.filter((e) => e.day === d)).forEach((e) => {
+        const s = Math.max(toMin(e.start), DAY_START * 60), en = Math.min(toMin(e.end), DAY_END * 60);
+        if (en <= s) return;
+        const top = ((s - DAY_START * 60) / total) * 100, ht = ((en - s) / total) * 100;
+        const w = 100 / e._lanes, left = w * e._lane;
+        const isLive = n.live.includes(e) || n.live.some((x) => x.key === e.key);
+        const isNext = n.next && n.next.key === e.key && n.next.day === n.day;
+        b += '<button type="button" class="ev' + (e.kind === "personal" ? " personal" : "") + (isLive ? " live" : "") + (isNext ? " next" : "") +
+          '" data-key="' + esc(e.key) + '" style="top:calc(' + top + '% + 2px);height:calc(' + ht + '% - 4px);background-color:' + esc(e.color) +
+          (e._lanes > 1 ? ";left:calc(" + left + "% + 3px);right:auto;width:calc(" + w + "% - 6px)" : "") + '">' +
+          '<span class="t">' + esc(e.short) + "</span>" +
+          (e.place ? '<span class="r">' + esc(e.place) + "</span>" : "") +
+          '<span class="h">' + e.start + "–" + e.end + "</span></button>";
+      });
+      if (d === n.day && n.min >= DAY_START * 60 && n.min <= DAY_END * 60) {
+        b += '<div class="nowline" style="top:' + ((n.min - DAY_START * 60) / total) * 100 + '%" title="Hora actual"></div>';
+      }
+      b += "</div>";
+    }
+    body.innerHTML = b;
+    body.querySelectorAll(".ev").forEach((el) => el.addEventListener("click", () => openByKey(el.dataset.key)));
+  }
+
+  // ---------- Lista ----------
+  function renderList(n) {
+    const evs = allEvents(false);
+    let h = "";
+    for (let d = 1; d <= 6; d++) {
+      const de = evs.filter((e) => e.day === d);
+      const hrs = de.reduce((a, e) => a + durH(e), 0);
+      h += '<div class="dayblock' + (d === n.day ? " today" : "") + '"><h3>' + DAYS[d] + (d === n.day ? ' <span class="badge">HOY</span>' : "") +
+        "<small>" + (hrs ? hrs + " h" : "") + "</small></h3>";
+      if (!de.length) h += '<div class="empty">Sin clases</div>';
+      de.forEach((e) => {
+        const isLive = n.live.some((x) => x.key === e.key);
+        const isNext = n.next && n.next.key === e.key;
+        h += '<button type="button" class="item" data-key="' + esc(e.key) + '"><span class="bar" style="background:' + esc(e.color) + '"></span>' +
+          '<span class="time">' + e.start + "–" + e.end + '</span><span class="info"><b>' + esc(e.title) + "</b>" +
+          (isLive ? '<span class="badge">AHORA</span>' : isNext ? '<span class="badge next">SIGUIENTE</span>' : "") +
+          "<small>" + esc(e.place || (e.kind === "personal" ? "Bloque personal" : "")) + (e.course ? " · " + esc(e.course.kind) : "") + "</small></span></button>";
+      });
+      h += "</div>";
+    }
+    const L = $("#list");
+    L.innerHTML = h;
+    L.querySelectorAll(".item").forEach((el) => el.addEventListener("click", () => openByKey(el.dataset.key)));
+  }
+
+  // ---------- Vista ----------
+  const mq = window.matchMedia("(max-width: 760px)");
+  function currentView() { return state.view || (mq.matches ? "list" : "week"); }
+  function applyView() {
+    const v = currentView();
+    document.body.classList.toggle("view-list", v === "list");
+    $("#vWeek").setAttribute("aria-pressed", v === "week");
+    $("#vList").setAttribute("aria-pressed", v === "list");
+  }
+  $("#vWeek").addEventListener("click", () => { state.view = "week"; save(); applyView(); });
+  $("#vList").addEventListener("click", () => { state.view = "list"; save(); applyView(); });
+  mq.addEventListener("change", applyView);
+
+  function renderAll() {
+    const n = renderNow();
+    renderStats(); renderLegend(); renderGrid(n); renderList(n); applyView();
+  }
+
+  // ---------- Diálogos ----------
+  document.querySelectorAll("dialog").forEach((dlg) => {
+    dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  });
+
+  function openByKey(key) {
+    if (key.startsWith("p:")) { const p = state.personal.find((x) => x.id === key.slice(2)); if (p) openBlock(p); return; }
+    const [cid, idx] = key.split(":");
+    openCourse(COURSES.find((c) => c.id === cid), +idx);
+  }
+
+  let notesFor = null;
+  function openCourse(c, highlightIdx) {
+    if (!c) return;
+    $("#dSw").style.background = c.color;
+    $("#dTitle").textContent = c.name;
+    $("#dSub").textContent = "Código " + c.id + " · " + c.kind + " · " + c.group;
+    const hrs = c.sessions.reduce((a, s) => a + durH(s), 0);
+    const sess = c.sessions.map((s, i) =>
+      "<li" + (i === highlightIdx ? ' style="font-weight:600"' : "") + ">" + DAYS[s.day] + " " + s.start + "–" + s.end + " · " + esc(s.room) + " (" + esc(s.roomCode) + ")<br><small style=\"color:var(--muted)\">" + esc(s.building) + "</small></li>").join("");
+    $("#dInfo").innerHTML =
+      "<dt>Código</dt><dd>" + c.id + "</dd>" +
+      "<dt>Créditos</dt><dd>" + c.credits + "</dd>" +
+      "<dt>Tipología</dt><dd>" + esc(c.type) + "</dd>" +
+      "<dt>Modalidad</dt><dd>" + esc(c.kind) + " · " + esc(c.group) + "</dd>" +
+      "<dt>Profesores</dt><dd><ul>" + c.profs.map((p) => "<li>" + esc(p) + "</li>").join("") + "</ul></dd>" +
+      "<dt>Sesiones</dt><dd><ul>" + sess + "</ul></dd>" +
+      "<dt>Horas/semana</dt><dd>" + hrs + " h</dd>";
+    notesFor = c.id;
+    $("#dNotes").value = state.notes[c.id] || "";
+    $("#dNotes").closest("label").hidden = false;
+    $("#dFoot").innerHTML = '<button type="button" class="btn" data-close>Cerrar</button>';
+    $("#dFoot [data-close]").addEventListener("click", () => $("#dDetail").close());
+    $("#dDetail").showModal();
+  }
+  $("#dNotes").addEventListener("input", (e) => {
+    if (!notesFor) return;
+    const v = e.target.value;
+    if (v.trim()) state.notes[notesFor] = v; else delete state.notes[notesFor];
+    save();
+  });
+
+  // Bloques personales
+  let editing = null;
+  function openBlock(p) {
+    editing = p;
+    $("#bTitle").textContent = p ? "Editar bloque personal" : "Nuevo bloque personal";
+    $("#bName").value = p ? p.name : "";
+    $("#bDay").value = p ? p.day : "1";
+    $("#bStart").value = p ? p.start : "09:00";
+    $("#bEnd").value = p ? p.end : "11:00";
+    $("#bPlace").value = p ? p.place || "" : "";
+    $("#bColor").value = p ? p.color || "#6b7280" : "#6b7280";
+    $("#bNote").value = p ? p.note || "" : "";
+    $("#bDel").hidden = !p;
+    $("#bErr").textContent = "";
+    $("#dBlock").showModal();
+    setTimeout(() => $("#bName").focus(), 0);
+  }
+  $("#bAdd").addEventListener("click", () => openBlock(null));
+  $("#fBlock").addEventListener("submit", (e) => {
+    const name = $("#bName").value.trim(), start = $("#bStart").value, end = $("#bEnd").value;
+    let err = "";
+    if (!name) err = "Escribe un título.";
+    else if (!start || !end || toMin(end) <= toMin(start)) err = "La hora de fin debe ser posterior a la de inicio.";
+    else if (toMin(start) < DAY_START * 60 || toMin(end) > DAY_END * 60) err = "Usa horas entre 07:00 y 18:00.";
+    if (err) { e.preventDefault(); $("#bErr").textContent = err; return; }
+    const data = { name, day: $("#bDay").value, start, end, place: $("#bPlace").value.trim(), color: $("#bColor").value, note: $("#bNote").value.trim() };
+    if (editing) Object.assign(editing, data);
+    else state.personal.push(Object.assign({ id: uid() }, data));
+    state.hidden = state.hidden.filter((x) => x !== "personal");
+    save(); renderAll();
+  });
+  $("#bDel").addEventListener("click", () => {
+    if (!editing) return;
+    if (!confirm("¿Eliminar el bloque “" + editing.name + "”?")) return;
+    state.personal = state.personal.filter((x) => x !== editing);
+    save(); $("#dBlock").close(); renderAll();
+  });
+
+  // ---------- Exportar .ics ----------
+  function syncIcsWarn() {
+    const prov = $("#iStart").value === PROVISIONAL_START && $("#iEnd").value === PROVISIONAL_END;
+    $("#iWarn").innerHTML = prov
+      ? "<b>Fechas provisionales (" + PROVISIONAL_START + " a " + PROVISIONAL_END + ").</b> El calendario académico 2027-1S aún no está confirmado. Ajústalas cuando la universidad lo publique."
+      : "<b>Fechas personalizadas.</b> Asegúrate de que coincidan con el calendario académico oficial 2027-1S.";
+  }
+  $("#bIcs").addEventListener("click", () => {
+    $("#iStart").value = state.icsStart; $("#iEnd").value = state.icsEnd; $("#iErr").textContent = "";
+    $("#iPersonal").disabled = !state.personal.length;
+    syncIcsWarn();
+    $("#dIcs").showModal();
+  });
+  ["#iStart", "#iEnd"].forEach((s) => $(s).addEventListener("input", syncIcsWarn));
+  $("#iReset").addEventListener("click", () => { $("#iStart").value = PROVISIONAL_START; $("#iEnd").value = PROVISIONAL_END; syncIcsWarn(); });
+
+  function icsText(s) { return String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
+  function fold(line) {
+    // RFC 5545: líneas de máx. 75 octetos UTF-8; no partir caracteres ni secuencias de escape "\x"
+    const enc = new TextEncoder(), out = [];
+    let cur = "", bytes = 0, limit = 75;
+    const chars = Array.from(line);
+    for (let i = 0; i < chars.length; i++) {
+      let piece = chars[i];
+      if (piece === "\\" && i + 1 < chars.length) piece += chars[++i];
+      const b = enc.encode(piece).length;
+      if (bytes + b > limit) { out.push(cur); cur = " "; bytes = 1; limit = 75; }
+      cur += piece; bytes += b;
+    }
+    out.push(cur); return out.join("\r\n");
+  }
+  const ymd = (d) => d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+  const parseDate = (v) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
+
+  $("#fIcs").addEventListener("submit", (e) => {
+    const sv = $("#iStart").value, ev = $("#iEnd").value;
+    if (!sv || !ev || ev < sv) { e.preventDefault(); $("#iErr").textContent = "Revisa las fechas: el fin debe ser igual o posterior al inicio."; return; }
+    state.icsStart = sv; state.icsEnd = ev; save();
+    const start = parseDate(sv), end = parseDate(ev);
+    const untilStr = ymd(end) + "T235959";
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+    const alarm = $("#iAlarm").checked;
+    let evs = allEvents($("#iHidden").checked);
+    if (!$("#iPersonal").checked) evs = evs.filter((x) => x.kind !== "personal");
+    else if (!$("#iHidden").checked && state.hidden.includes("personal")) { /* ya filtrados */ }
+
+    const L = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//QF UNAL//Horario " + SEMESTER + "//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      "X-WR-CALNAME:Horario " + SEMESTER + " · QF UNAL", "X-WR-TIMEZONE:America/Bogota",
+      "BEGIN:VTIMEZONE", "TZID:America/Bogota", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:-0500", "TZOFFSETTO:-0500", "TZNAME:-05", "END:STANDARD", "END:VTIMEZONE"
+    ];
+    const BYDAY = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+    let count = 0;
+    evs.forEach((x) => {
+      const first = new Date(start);
+      first.setDate(first.getDate() + ((x.day - first.getDay() + 7) % 7));
+      if (first > end) return;
+      const d = ymd(first);
+      const desc = x.course
+        ? [x.course.name + " (" + x.course.id + ")", x.course.kind + " · " + x.course.group + " · " + x.course.credits + " créditos", "Profesores: " + x.course.profs.join(", "), x.session.building, state.notes[x.course.id] ? "Notas: " + state.notes[x.course.id] : ""].filter(Boolean).join("\n")
+        : ["Bloque personal", x.personal.note || ""].filter(Boolean).join("\n");
+      L.push("BEGIN:VEVENT",
+        "UID:" + SEMESTER + "-" + x.key.replace(/[^a-z0-9]/gi, "") + "-" + d + "@qf-horario",
+        "DTSTAMP:" + stamp,
+        "DTSTART;TZID=America/Bogota:" + d + "T" + x.start.replace(":", "") + "00",
+        "DTEND;TZID=America/Bogota:" + d + "T" + x.end.replace(":", "") + "00",
+        "RRULE:FREQ=WEEKLY;BYDAY=" + BYDAY[x.day] + ";UNTIL=" + untilStr,
+        "SUMMARY:" + icsText(x.title),
+        x.place ? "LOCATION:" + icsText(x.place + (x.session ? " – " + x.session.building : "") + ", Universidad Nacional de Colombia, Bogotá") : "",
+        "DESCRIPTION:" + icsText(desc),
+        x.course ? "CATEGORIES:" + icsText("Clase," + SEMESTER) : "CATEGORIES:Personal"
+      );
+      if (alarm) L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(x.title), "TRIGGER:-PT15M", "END:VALARM");
+      L.push("END:VEVENT");
+      count++;
+    });
+    L.push("END:VCALENDAR");
+    if (!count) { e.preventDefault(); $("#iErr").textContent = "No hay eventos para exportar con esas opciones."; return; }
+    const blob = new Blob([L.filter(Boolean).map(fold).join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "horario-" + SEMESTER + ".ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  // ---------- Imprimir ----------
+  $("#bPrint").addEventListener("click", () => window.print());
+
+  // ---------- Inicio ----------
+  renderAll();
+  setInterval(() => { if (!document.querySelector("dialog[open]")) renderAll(); }, 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderAll(); });
+})();
+</script>
+</body>
+</html>
