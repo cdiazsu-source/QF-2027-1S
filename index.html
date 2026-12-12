@@ -73,7 +73,7 @@
   .hours { position: relative; }
   .hours div { height: var(--hour); font-size: 0.75rem; color: var(--muted); text-align: right; padding-right: 8px; transform: translateY(-0.6em); font-variant-numeric: tabular-nums; }
   .hours div:first-child { transform: none; }
-  .day { position: relative; border-left: 1px solid var(--line); height: calc(var(--hour) * 11);
+  .day { position: relative; border-left: 1px solid var(--line); height: calc(var(--hour) * 12);
          background-image: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--hour)); }
   .day.today { background-color: var(--today); }
   .ev { position: absolute; left: 3px; right: 3px; border-radius: 7px; padding: 5px 7px; overflow: hidden; cursor: pointer;
@@ -275,8 +275,8 @@
             <option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option>
           </select>
         </label>
-        <label class="f">Inicio <input type="time" id="bStart" min="07:00" max="18:00" step="900" value="09:00" required></label>
-        <label class="f">Fin <input type="time" id="bEnd" min="07:00" max="18:00" step="900" value="11:00" required></label>
+        <label class="f">Inicio <input type="time" id="bStart" min="07:00" max="19:00" step="900" value="09:00" required></label>
+        <label class="f">Fin <input type="time" id="bEnd" min="07:00" max="19:00" step="900" value="11:00" required></label>
       </div>
       <div class="row">
         <label class="f" style="grid-column: span 2">Lugar (opcional) <input id="bPlace" maxlength="60" placeholder="Ej.: Biblioteca Central"></label>
@@ -334,7 +334,7 @@
   // Fechas PROVISIONALES (no confirmadas). Cámbialas aquí o desde el diálogo de exportación.
   const PROVISIONAL_START = "2027-02-15";
   const PROVISIONAL_END = "2027-06-12";
-  const DAY_START = 7, DAY_END = 18;           // rango visible de la cuadrícula
+  const DAY_START = 7, DAY_END = 19;           // rango visible de la cuadrícula
   const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   const DAYS_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
   const B564 = "Edif. 564 · Gloria Amparo Galeano Garcés";
@@ -381,11 +381,27 @@
       id: "UIFCE", name: "UIFCE", short: "UIFCE", color: "#6a4c93",
       credits: null, type: "Actividad", kind: "Actividad", group: "",
       profs: [],
-      sessions: [
-        { day: 6, start: "07:00", end: "13:00", room: "", roomCode: "", building: "" }
-      ]
+      whenText: "Lun–Vie: horas libres entre 07:00 y 19:00 · Sáb 07:00–13:00",
+      sessions: [] // se llena abajo
     }
   ];
+
+  // UIFCE ocupa todas las horas libres de 07:00 a 19:00 de lunes a viernes (alrededor de las clases)
+  // y el sábado de 07:00 a 13:00.
+  (function fillUifce() {
+    const U = COURSES.find((c) => c.id === "UIFCE");
+    const m = (t) => { const [h, mi] = t.split(":").map(Number); return h * 60 + mi; };
+    const hhmm = (x) => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
+    const blank = { room: "", roomCode: "", building: "" };
+    for (let d = 1; d <= 5; d++) {
+      const busy = COURSES.filter((c) => c !== U).flatMap((c) => c.sessions).filter((s) => s.day === d)
+        .map((s) => [m(s.start), m(s.end)]).sort((a, b) => a[0] - b[0]);
+      let cur = 7 * 60;
+      busy.forEach(([s, e]) => { if (s > cur) U.sessions.push(Object.assign({ day: d, start: hhmm(cur), end: hhmm(s) }, blank)); cur = Math.max(cur, e); });
+      if (cur < 19 * 60) U.sessions.push(Object.assign({ day: d, start: hhmm(cur), end: "19:00" }, blank));
+    }
+    U.sessions.push(Object.assign({ day: 6, start: "07:00", end: "13:00" }, blank));
+  })();
 
   // ---------- Estado (localStorage) ----------
   const KEY = "qf-2027-1s:v1";
@@ -516,7 +532,7 @@
     const L = $("#legend");
     const items = COURSES.map((c) => {
       const h = c.sessions.reduce((a, s) => a + durH(s), 0);
-      const when = c.sessions.map((s) => DAYS_SHORT[s.day] + " " + s.start + "–" + s.end).join(" · ");
+      const when = c.whenText ? esc(c.whenText) : c.sessions.map((s) => DAYS_SHORT[s.day] + " " + s.start + "–" + s.end).join(" · ");
       return { id: c.id, color: c.color, name: c.name, meta: (c.credits ? c.id + " · " + c.credits + " créditos" : c.kind + " · sin créditos") + " · " + h + " h/sem<br>" + when };
     });
     if (state.personal.length) {
@@ -767,7 +783,7 @@
     let err = "";
     if (!name) err = "Escribe un título.";
     else if (!start || !end || toMin(end) <= toMin(start)) err = "La hora de fin debe ser posterior a la de inicio.";
-    else if (toMin(start) < DAY_START * 60 || toMin(end) > DAY_END * 60) err = "Usa horas entre 07:00 y 18:00.";
+    else if (toMin(start) < DAY_START * 60 || toMin(end) > DAY_END * 60) err = "Usa horas entre 07:00 y 19:00.";
     if (err) { e.preventDefault(); $("#bErr").textContent = err; return; }
     const data = { name, day: $("#bDay").value, start, end, place: $("#bPlace").value.trim(), color: $("#bColor").value, note: $("#bNote").value.trim() };
     if (editing) Object.assign(editing, data);
