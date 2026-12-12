@@ -381,27 +381,13 @@
       id: "UIFCE", name: "UIFCE", short: "UIFCE", color: "#6a4c93",
       credits: null, type: "Actividad", kind: "Actividad", group: "",
       profs: [],
-      whenText: "Lun–Vie: horas libres entre 07:00 y 19:00 · Sáb 07:00–13:00",
-      sessions: [] // se llena abajo
+      sessions: [
+        { day: 5, start: "07:00", end: "09:00", room: "", roomCode: "", building: "" },
+        { day: 5, start: "13:00", end: "19:00", room: "", roomCode: "", building: "" },
+        { day: 6, start: "07:00", end: "13:00", room: "", roomCode: "", building: "" }
+      ]
     }
   ];
-
-  // UIFCE ocupa todas las horas libres de 07:00 a 19:00 de lunes a viernes (alrededor de las clases)
-  // y el sábado de 07:00 a 13:00.
-  (function fillUifce() {
-    const U = COURSES.find((c) => c.id === "UIFCE");
-    const m = (t) => { const [h, mi] = t.split(":").map(Number); return h * 60 + mi; };
-    const hhmm = (x) => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
-    const blank = { room: "", roomCode: "", building: "" };
-    for (let d = 1; d <= 5; d++) {
-      const busy = COURSES.filter((c) => c !== U).flatMap((c) => c.sessions).filter((s) => s.day === d)
-        .map((s) => [m(s.start), m(s.end)]).sort((a, b) => a[0] - b[0]);
-      let cur = 7 * 60;
-      busy.forEach(([s, e]) => { if (s > cur) U.sessions.push(Object.assign({ day: d, start: hhmm(cur), end: hhmm(s) }, blank)); cur = Math.max(cur, e); });
-      if (cur < 19 * 60) U.sessions.push(Object.assign({ day: d, start: hhmm(cur), end: "19:00" }, blank));
-    }
-    U.sessions.push(Object.assign({ day: 6, start: "07:00", end: "13:00" }, blank));
-  })();
 
   // ---------- Estado (localStorage) ----------
   const KEY = "qf-2027-1s:v1";
@@ -532,7 +518,7 @@
     const L = $("#legend");
     const items = COURSES.map((c) => {
       const h = c.sessions.reduce((a, s) => a + durH(s), 0);
-      const when = c.whenText ? esc(c.whenText) : c.sessions.map((s) => DAYS_SHORT[s.day] + " " + s.start + "–" + s.end).join(" · ");
+      const when = c.sessions.map((s) => DAYS_SHORT[s.day] + " " + s.start + "–" + s.end).join(" · ");
       return { id: c.id, color: c.color, name: c.name, meta: (c.credits ? c.id + " · " + c.credits + " créditos" : c.kind + " · sin créditos") + " · " + h + " h/sem<br>" + when };
     });
     if (state.personal.length) {
